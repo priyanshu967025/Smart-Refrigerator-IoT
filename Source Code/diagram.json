@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "author": "Priyanshu Mishra",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "wokwi-esp32-devkit-v1",
+      "id": "esp",
+      "top": -20,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht1",
+      "top": -120,
+      "left": -180,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-photoresistor-sensor",
+      "id": "ldr1",
+      "top": -120,
+      "left": 220,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot1",
+      "top": -140,
+      "left": 380,
+      "attrs": { "travelLength": "30" }
+    },
+    {
+      "type": "wokwi-lcd1602",
+      "id": "lcd1",
+      "top": 200,
+      "left": -200,
+      "attrs": { "pins": "i2c" }
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "bz1",
+      "top": 200,
+      "left": 280,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_green",
+      "top": -140,
+      "left": -60,
+      "attrs": { "color": "green" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_yellow",
+      "top": -140,
+      "left": 0,
+      "attrs": { "color": "yellow" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_red",
+      "top": -140,
+      "left": 60,
+      "attrs": { "color": "red" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "top": -90,
+      "left": -55,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r2",
+      "top": -90,
+      "left": 5,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r3",
+      "top": -90,
+      "left": 65,
+      "attrs": { "value": "220" }
+    }
+  ],
+  "connections": [
+    ["esp:TX", "$serialMonitor:RX", "", []],
+    ["esp:RX", "$serialMonitor:TX", "", []],
+
+    ["dht1:VCC", "esp:3V3", "red", ["v10", "h80"]],
+    ["dht1:SDA", "esp:D15", "green", ["v20", "h90"]],
+    ["dht1:GND", "esp:GND.2", "black", ["v30", "h70"]],
+
+    ["ldr1:VCC", "esp:3V3", "red", ["v10", "h-60"]],
+    ["ldr1:GND", "esp:GND.2", "black", ["v20", "h-70"]],
+    ["ldr1:AO", "esp:D34", "orange", ["v30", "h-80"]],
+
+    ["pot1:GND", "esp:GND.1", "black", ["v40", "h-120"]],
+    ["pot1:SIG", "esp:D35", "purple", ["v30", "h-100"]],
+    ["pot1:VCC", "esp:3V3", "red", ["v20", "h-110"]],
+
+    ["lcd1:GND", "esp:GND.2", "black", ["v-10", "h60"]],
+    ["lcd1:VCC", "esp:VIN", "red", ["v-20", "h70"]],
+    ["lcd1:SDA", "esp:D21", "blue", ["v-30", "h80"]],
+    ["lcd1:SCL", "esp:D22", "cyan", ["v-40", "h90"]],
+
+    ["bz1:1", "esp:D27", "orange", ["v-20", "h-60"]],
+    ["bz1:2", "esp:GND.1", "black", ["v-10", "h-70"]],
+
+    ["led_green:A", "r1:1", "green", ["v10"]],
+    ["r1:2", "esp:D26", "green", ["v10", "h10"]],
+    ["led_green:C", "esp:GND.2", "black", ["v40", "h20"]],
+
+    ["led_yellow:A", "r2:1", "yellow", ["v10"]],
+    ["r2:2", "esp:D25", "yellow", ["v10", "h10"]],
+    ["led_yellow:C", "esp:GND.2", "black", ["v50", "h20"]],
+
+    ["led_red:A", "r3:1", "red", ["v10"]],
+    ["r3:2", "esp:D23", "red", ["v10", "h10"]],
+    ["led_red:C", "esp:GND.2", "black", ["v60", "h20"]]
+  ]
+}

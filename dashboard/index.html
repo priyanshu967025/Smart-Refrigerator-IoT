@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Refrigerator Monitoring System — Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0f1923;
+            --bg-card: #1a2836;
+            --bg-card-hover: #1e3040;
+            --border: #2a3f52;
+            --accent-blue: #00bcd4;
+            --accent-green: #4caf50;
+            --accent-yellow: #ffc107;
+            --accent-red: #f44336;
+            --text-primary: #e8edf2;
+            --text-secondary: #8a9bb0;
+            --text-muted: #5a6f82;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-primary); color: var(--text-primary); min-height: 100vh; }
+        .header { background: linear-gradient(135deg, #0d2137, #1a3a5c); border-bottom: 1px solid var(--border); padding: 16px 32px; display: flex; align-items: center; justify-content: space-between; }
+        .header-left { display: flex; align-items: center; gap: 16px; }
+        .logo-icon { width: 40px; height: 40px; background: linear-gradient(135deg, var(--accent-blue), #0097a7); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+        .header-title { font-size: 20px; font-weight: 700; }
+        .header-title span { color: var(--accent-blue); }
+        .header-right { display: flex; align-items: center; gap: 20px; }
+        .status-badge { display: flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        .status-badge.online { background: rgba(76,175,80,0.15); color: var(--accent-green); border: 1px solid rgba(76,175,80,0.3); }
+        .status-badge.alert { background: rgba(244,67,54,0.15); color: var(--accent-red); border: 1px solid rgba(244,67,54,0.3); animation: pulse-alert 2s infinite; }
+        @keyframes pulse-alert { 0%,100%{opacity:1}50%{opacity:0.6} }
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: pulse-dot 1.5s infinite; }
+        @keyframes pulse-dot { 0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.5);opacity:0.5} }
+        .time-display { color: var(--text-secondary); font-size: 13px; font-weight: 500; }
+        .dashboard { padding: 24px 32px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; max-width: 1600px; margin: 0 auto; }
+        .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; position: relative; overflow: hidden; transition: all 0.3s ease; }
+        .card:hover { background: var(--bg-card-hover); border-color: rgba(0,188,212,0.3); transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,0,0,0.3); }
+        .card-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--text-secondary); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+        .card-title .icon { font-size: 16px; }
+        .gauge-container { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+        .gauge-svg { width: 180px; height: 110px; }
+        .gauge-value { font-size: 36px; font-weight: 800; letter-spacing: -1px; }
+        .gauge-unit { font-size: 14px; font-weight: 400; color: var(--text-secondary); }
+        .gauge-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+        .status-card { grid-column: span 2; }
+        .status-main { display: flex; align-items: center; gap: 20px; padding: 16px 20px; border-radius: 12px; margin-bottom: 16px; }
+        .status-main.normal { background: linear-gradient(135deg, rgba(76,175,80,0.1), rgba(76,175,80,0.05)); border: 1px solid rgba(76,175,80,0.2); }
+        .status-main.warning { background: linear-gradient(135deg, rgba(255,193,7,0.1), rgba(255,193,7,0.05)); border: 1px solid rgba(255,193,7,0.2); }
+        .status-main.critical { background: linear-gradient(135deg, rgba(244,67,54,0.1), rgba(244,67,54,0.05)); border: 1px solid rgba(244,67,54,0.2); animation: critical-pulse 2s infinite; }
+        @keyframes critical-pulse { 0%,100%{border-color:rgba(244,67,54,0.2)}50%{border-color:rgba(244,67,54,0.6)} }
+        .status-icon { font-size: 40px; }
+        .status-text h3 { font-size: 22px; font-weight: 700; }
+        .status-text p { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+        .status-details { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        .detail-item { padding: 12px; background: rgba(255,255,255,0.03); border-radius: 10px; border: 1px solid rgba(255,255,255,0.05); text-align: center; }
+        .detail-item .label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); margin-bottom: 4px; }
+        .detail-item .value { font-size: 16px; font-weight: 700; }
+        .door-visual { display: flex; align-items: center; justify-content: center; gap: 20px; padding: 20px 0; }
+        .door-icon { font-size: 60px; }
+        .door-status { font-size: 24px; font-weight: 800; }
+        .door-status.open { color: var(--accent-red); }
+        .door-status.closed { color: var(--accent-green); }
+        .door-timer { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+        .chart-card { grid-column: span 2; }
+        .chart-area { width: 100%; height: 200px; position: relative; margin-top: 12px; }
+        canvas { width: 100% !important; height: 100% !important; }
+        .gas-bar-container { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+        .gas-bar-bg { width: 100%; height: 24px; background: rgba(255,255,255,0.05); border-radius: 12px; overflow: hidden; }
+        .gas-bar-fill { height: 100%; border-radius: 12px; transition: width 1s ease, background 1s ease; }
+        .gas-value-display { display: flex; justify-content: space-between; align-items: center; }
+        .gas-number { font-size: 32px; font-weight: 800; }
+        .gas-status-text { font-size: 14px; font-weight: 600; padding: 4px 12px; border-radius: 8px; }
+        .gas-status-text.safe { background: rgba(76,175,80,0.15); color: var(--accent-green); }
+        .gas-status-text.warning { background: rgba(255,193,7,0.15); color: var(--accent-yellow); }
+        .gas-status-text.danger { background: rgba(244,67,54,0.15); color: var(--accent-red); }
+        .gas-zones { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); }
+        .cloud-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+        .cloud-stat { padding: 14px; background: rgba(0,188,212,0.05); border: 1px solid rgba(0,188,212,0.1); border-radius: 10px; text-align: center; }
+        .cloud-stat .stat-value { font-size: 24px; font-weight: 800; color: var(--accent-blue); }
+        .cloud-stat .stat-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); margin-top: 4px; }
+        .alert-log { grid-column: span 2; }
+        .alert-list { display: flex; flex-direction: column; gap: 8px; max-height: 200px; overflow-y: auto; }
+        @keyframes slideIn { from{transform:translateX(-20px);opacity:0}to{transform:translateX(0);opacity:1} }
+        .alert-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 10px; font-size: 13px; animation: slideIn 0.3s ease; }
+        .alert-item.info { background: rgba(0,188,212,0.08); border-left: 3px solid var(--accent-blue); }
+        .alert-item.warning { background: rgba(255,193,7,0.08); border-left: 3px solid var(--accent-yellow); }
+        .alert-item.critical { background: rgba(244,67,54,0.08); border-left: 3px solid var(--accent-red); }
+        .alert-item .alert-time { font-size: 11px; color: var(--text-muted); min-width: 70px; }
+        .alert-item .alert-msg { flex: 1; color: var(--text-secondary); }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        .footer { text-align: center; padding: 20px; color: var(--text-muted); font-size: 12px; border-top: 1px solid var(--border); margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <div class="logo-icon">❄️</div>
+            <div class="header-title">Smart Refrigerator <span>Monitoring System</span></div>
+        </div>
+        <div class="header-right">
+            <div class="status-badge online" id="systemBadge"><div class="status-dot"></div><span id="badgeText">SYSTEM ONLINE</span></div>
+            <div class="time-display" id="timeDisplay">--:--:--</div>
+        </div>
+    </div>
+    <div class="dashboard">
+        <div class="card">
+            <div class="card-title"><span class="icon">🌡️</span> Temperature</div>
+            <div class="gauge-container">
+                <svg class="gauge-svg" viewBox="0 0 200 120">
+                    <defs><linearGradient id="tempGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" style="stop-color:#4caf50"/><stop offset="40%" style="stop-color:#ffc107"/><stop offset="70%" style="stop-color:#ff9800"/><stop offset="100%" style="stop-color:#f44336"/></linearGradient></defs>
+                    <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="16" stroke-linecap="round"/>
+                    <path id="tempArc" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="url(#tempGrad)" stroke-width="16" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="200"/>
+                    <line id="tempNeedle" x1="100" y1="100" x2="100" y2="30" stroke="white" stroke-width="2" stroke-linecap="round" transform="rotate(-90, 100, 100)"/>
+                    <circle cx="100" cy="100" r="6" fill="var(--bg-card)" stroke="white" stroke-width="2"/>
+                </svg>
+                <div><span class="gauge-value" id="tempValue">--</span><span class="gauge-unit">°C</span></div>
+                <div class="gauge-label" id="tempLabel">Reading...</div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-title"><span class="icon">💧</span> Humidity</div>
+            <div class="gauge-container">
+                <svg class="gauge-svg" viewBox="0 0 200 120">
+                    <defs><linearGradient id="humGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" style="stop-color:#00bcd4"/><stop offset="60%" style="stop-color:#2196f3"/><stop offset="100%" style="stop-color:#9c27b0"/></linearGradient></defs>
+                    <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="16" stroke-linecap="round"/>
+                    <path id="humArc" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="url(#humGrad)" stroke-width="16" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="200"/>
+                    <line id="humNeedle" x1="100" y1="100" x2="100" y2="30" stroke="white" stroke-width="2" stroke-linecap="round" transform="rotate(-90, 100, 100)"/>
+                    <circle cx="100" cy="100" r="6" fill="var(--bg-card)" stroke="white" stroke-width="2"/>
+                </svg>
+                <div><span class="gauge-value" id="humValue">--</span><span class="gauge-unit">%</span></div>
+                <div class="gauge-label" id="humLabel">Reading...</div>
+            </div>
+        </div>
+        <div class="card status-card">
+            <div class="card-title"><span class="icon">📊</span> System Status</div>
+            <div class="status-main normal" id="statusMain">
+                <div class="status-icon" id="statusIcon">✅</div>
+                <div class="status-text"><h3 id="statusTitle">NORMAL</h3><p id="statusDesc">All parameters within safe range</p></div>
+            </div>
+            <div class="status-details">
+                <div class="detail-item"><div class="label">Alert Level</div><div class="value" id="alertLevel" style="color:var(--accent-green);">0</div></div>
+                <div class="detail-item"><div class="label">Uptime</div><div class="value" id="uptime" style="color:var(--accent-blue);">0:00</div></div>
+                <div class="detail-item"><div class="label">Cloud Syncs</div><div class="value" id="syncCount" style="color:var(--accent-blue);">0</div></div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-title"><span class="icon">🚪</span> Door Status</div>
+            <div class="door-visual">
+                <div class="door-icon" id="doorIcon">🔒</div>
+                <div class="door-info"><div class="door-status closed" id="doorStatus">CLOSED</div><div class="door-timer" id="doorTimer">Sealed properly</div></div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-title"><span class="icon">⚗️</span> Gas / Compressor Level</div>
+            <div class="gas-bar-container">
+                <div class="gas-value-display"><span class="gas-number" id="gasValue">0</span><span class="gas-status-text safe" id="gasStatus">SAFE</span></div>
+                <div class="gas-bar-bg"><div class="gas-bar-fill" id="gasBar" style="width:10%;background:linear-gradient(90deg,#4caf50,#66bb6a);"></div></div>
+                <div class="gas-zones"><span>0</span><span style="color:#4caf50;">Safe</span><span style="color:#ffc107;">Warning</span><span style="color:#f44336;">Critical</span><span>4095</span></div>
+            </div>
+        </div>
+        <div class="card chart-card">
+            <div class="card-title"><span class="icon">📈</span> Temperature & Humidity — Real-Time</div>
+            <div class="chart-area"><canvas id="chartCanvas"></canvas></div>
+        </div>
+        <div class="card">
+            <div class="card-title"><span class="icon">☁️</span> Cloud (ThingSpeak)</div>
+            <div class="cloud-stats">
+                <div class="cloud-stat"><div class="stat-value" id="cloudStatus">✓</div><div class="stat-label">Connection</div></div>
+                <div class="cloud-stat"><div class="stat-value" id="cloudEntries">0</div><div class="stat-label">Entries Sent</div></div>
+                <div class="cloud-stat"><div class="stat-value">15s</div><div class="stat-label">Update Rate</div></div>
+                <div class="cloud-stat"><div class="stat-value">HTTP</div><div class="stat-label">Protocol</div></div>
+            </div>
+        </div>
+        <div class="card alert-log">
+            <div class="card-title"><span class="icon">🔔</span> Alert Log</div>
+            <div class="alert-list" id="alertList">
+                <div class="alert-item info"><span class="alert-time">00:00:00</span><span class="alert-msg">System initialized. Smart Refrigerator Monitoring active.</span></div>
+            </div>
+        </div>
+    </div>
+    <div class="footer">Smart Refrigerator Monitoring System — IoT Project | ESP32 + DHT22 + LDR + Gas Sensor | Cloud: ThingSpeak | NIT Hamirpur</div>
+    <script>
+        const CLOUD_CONFIG = {
+            thingspeakChannelId: 'YOUR_THINGSPEAK_CHANNEL_ID',
+            thingspeakReadApiKey: 'YOUR_THINGSPEAK_READ_API_KEY',
+            useCloudByDefault: true,
+            pollIntervalMs: 15000
+        };
+
+        let temperature = 3.2, humidity = 62.0, gasLevel = 450, doorOpen = false, alertLevel = 0;
+        let systemStatus = 'NORMAL', cloudEntries = 0, startTime = Date.now(), doorOpenedAt = null;
+        const MAX_POINTS = 30;
+        let tempHistory = [], humHistory = [], timeLabels = [];
+        let cloudModeEnabled = CLOUD_CONFIG.useCloudByDefault;
+        let cloudStatusText = 'SIM';
+
+        function updateClock() {
+            document.getElementById('timeDisplay').textContent = new Date().toLocaleTimeString();
+        }
+
+        function updateCloudWidgets() {
+            document.getElementById('cloudEntries').textContent = cloudEntries;
+            document.getElementById('syncCount').textContent = cloudEntries;
+            document.getElementById('cloudStatus').textContent = cloudStatusText;
+        }
+
+        function evaluateStatus() {
+            alertLevel = 0;
+            if (temperature > 12) {
+                systemStatus = 'CRITICAL: HIGH TEMP';
+                alertLevel = 2;
+            } else if (temperature > 8) {
+                systemStatus = 'WARNING: TEMP RISING';
+                alertLevel = 1;
+            } else if (humidity > 85) {
+                systemStatus = 'WARNING: HIGH HUMIDITY';
+                alertLevel = 1;
+            } else if (gasLevel > 3200) {
+                systemStatus = 'CRITICAL: GAS LEAK';
+                alertLevel = 2;
+            } else if (gasLevel > 2000) {
+                systemStatus = 'WARNING: GAS LEVEL';
+                alertLevel = 1;
+            } else if (doorOpen && doorOpenedAt && (Date.now() - doorOpenedAt > 15000)) {
+                systemStatus = 'WARNING: DOOR OPEN';
+                alertLevel = 1;
+            } else {
+                systemStatus = 'NORMAL';
+                alertLevel = 0;
+            }
+        }
+
+        function updateUI() {
+            const tv = temperature.toFixed(1);
+            document.getElementById('tempValue').textContent = tv;
+            const tp = Math.max(0, Math.min(1, (temperature + 10) / 40));
+            document.getElementById('tempArc').setAttribute('stroke-dashoffset', 251.3 * (1 - tp));
+            document.getElementById('tempNeedle').setAttribute('transform', 'rotate(' + (-90 + tp * 180) + ', 100, 100)');
+
+            const tl = document.getElementById('tempLabel');
+            if (temperature <= 5) {
+                tl.textContent = 'NORMAL';
+                tl.style.color = '#4caf50';
+            } else if (temperature <= 8) {
+                tl.textContent = 'WARNING';
+                tl.style.color = '#ffc107';
+            } else {
+                tl.textContent = 'CRITICAL';
+                tl.style.color = '#f44336';
+            }
+            document.getElementById('tempValue').style.color = temperature <= 5 ? '#4caf50' : temperature <= 8 ? '#ffc107' : '#f44336';
+
+            const hv = humidity.toFixed(1);
+            document.getElementById('humValue').textContent = hv;
+            const hp = humidity / 100;
+            document.getElementById('humArc').setAttribute('stroke-dashoffset', 251.3 * (1 - hp));
+            document.getElementById('humNeedle').setAttribute('transform', 'rotate(' + (-90 + hp * 180) + ', 100, 100)');
+
+            const hl = document.getElementById('humLabel');
+            if (humidity <= 70) {
+                hl.textContent = 'OPTIMAL';
+                hl.style.color = '#4caf50';
+            } else if (humidity <= 85) {
+                hl.textContent = 'MODERATE';
+                hl.style.color = '#ffc107';
+            } else {
+                hl.textContent = 'HIGH';
+                hl.style.color = '#f44336';
+            }
+            document.getElementById('humValue').style.color = humidity <= 70 ? '#00bcd4' : humidity <= 85 ? '#ffc107' : '#f44336';
+
+            if (doorOpen) {
+                document.getElementById('doorIcon').textContent = '🔓';
+                document.getElementById('doorStatus').textContent = 'OPEN';
+                document.getElementById('doorStatus').className = 'door-status open';
+                if (doorOpenedAt) {
+                    document.getElementById('doorTimer').textContent = 'Open for ' + Math.floor((Date.now() - doorOpenedAt) / 1000) + 's';
+                }
+            } else {
+                document.getElementById('doorIcon').textContent = '🔒';
+                document.getElementById('doorStatus').textContent = 'CLOSED';
+                document.getElementById('doorStatus').className = 'door-status closed';
+                document.getElementById('doorTimer').textContent = 'Sealed properly';
+            }
+
+            const gp = (gasLevel / 4095) * 100;
+            document.getElementById('gasValue').textContent = Math.round(gasLevel);
+            document.getElementById('gasBar').style.width = gp + '%';
+
+            if (gasLevel < 2000) {
+                document.getElementById('gasStatus').textContent = 'SAFE';
+                document.getElementById('gasStatus').className = 'gas-status-text safe';
+                document.getElementById('gasBar').style.background = 'linear-gradient(90deg,#4caf50,#66bb6a)';
+                document.getElementById('gasValue').style.color = '#4caf50';
+            } else if (gasLevel < 3200) {
+                document.getElementById('gasStatus').textContent = 'WARNING';
+                document.getElementById('gasStatus').className = 'gas-status-text warning';
+                document.getElementById('gasBar').style.background = 'linear-gradient(90deg,#ffc107,#ff9800)';
+                document.getElementById('gasValue').style.color = '#ffc107';
+            } else {
+                document.getElementById('gasStatus').textContent = 'DANGER';
+                document.getElementById('gasStatus').className = 'gas-status-text danger';
+                document.getElementById('gasBar').style.background = 'linear-gradient(90deg,#f44336,#d32f2f)';
+                document.getElementById('gasValue').style.color = '#f44336';
+            }
+
+            const sm = document.getElementById('statusMain');
+            const si = document.getElementById('statusIcon');
+            const st = document.getElementById('statusTitle');
+            const sd = document.getElementById('statusDesc');
+            const al = document.getElementById('alertLevel');
+            const b = document.getElementById('systemBadge');
+            const bt = document.getElementById('badgeText');
+
+            if (alertLevel === 0) {
+                sm.className = 'status-main normal';
+                si.textContent = '✅';
+                st.textContent = 'NORMAL';
+                st.style.color = '#4caf50';
+                sd.textContent = 'All parameters within safe range';
+                al.textContent = '0';
+                al.style.color = '#4caf50';
+                b.className = 'status-badge online';
+                bt.textContent = 'SYSTEM ONLINE';
+            } else if (alertLevel === 1) {
+                sm.className = 'status-main warning';
+                si.textContent = '⚠️';
+                st.textContent = systemStatus;
+                st.style.color = '#ffc107';
+                sd.textContent = 'Attention required';
+                al.textContent = '1';
+                al.style.color = '#ffc107';
+                b.className = 'status-badge alert';
+                b.style.cssText = 'background:rgba(255,193,7,0.15);color:#ffc107;border-color:rgba(255,193,7,0.3)';
+                bt.textContent = 'WARNING';
+            } else {
+                sm.className = 'status-main critical';
+                si.textContent = '🚨';
+                st.textContent = systemStatus;
+                st.style.color = '#f44336';
+                sd.textContent = 'CRITICAL - Immediate action required!';
+                al.textContent = '2';
+                al.style.color = '#f44336';
+                b.className = 'status-badge alert';
+                b.style.cssText = 'background:rgba(244,67,54,0.15);color:#f44336;border-color:rgba(244,67,54,0.3)';
+                bt.textContent = 'CRITICAL ALERT';
+            }
+
+            const us = Math.floor((Date.now() - startTime) / 1000);
+            const mm = Math.floor(us / 60);
+            const ss = us % 60;
+            document.getElementById('uptime').textContent = mm + ':' + String(ss).padStart(2, '0');
+            updateCloudWidgets();
+        }
+
+        function updateChart() {
+            tempHistory.push(temperature);
+            humHistory.push(humidity);
+            timeLabels.push(new Date().toLocaleTimeString('en', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+            if (tempHistory.length > MAX_POINTS) {
+                tempHistory.shift();
+                humHistory.shift();
+                timeLabels.shift();
+            }
+            drawChart();
+        }
+
+        function drawChart() {
+            const c = document.getElementById('chartCanvas');
+            const x = c.getContext('2d');
+            const r = c.parentElement.getBoundingClientRect();
+            c.width = r.width * 2;
+            c.height = r.height * 2;
+            x.scale(2, 2);
+            const W = r.width;
+            const H = r.height;
+            x.clearRect(0, 0, W, H);
+            const pL = 45, pR = 15, pT = 15, pB = 30, cW = W - pL - pR, cH = H - pT - pB;
+
+            x.strokeStyle = 'rgba(255,255,255,0.05)';
+            x.lineWidth = 1;
+            for (let i = 0; i <= 4; i++) {
+                const y = pT + (cH / 4) * i;
+                x.beginPath();
+                x.moveTo(pL, y);
+                x.lineTo(pL + cW, y);
+                x.stroke();
+            }
+
+            x.fillStyle = '#8a9bb0';
+            x.font = '10px Inter';
+            x.textAlign = 'right';
+            for (let i = 0; i <= 4; i++) {
+                const v = 30 - (35 / 4) * i;
+                const y = pT + (cH / 4) * i;
+                x.fillText(v.toFixed(0) + '°', pL - 5, y + 4);
+            }
+
+            x.textAlign = 'center';
+            const n = tempHistory.length;
+            if (n > 1) {
+                for (let i = 0; i < n; i += Math.ceil(n / 5)) {
+                    const px = pL + (i / (n - 1)) * cW;
+                    x.fillText(timeLabels[i], px, H - 5);
+                }
+
+                x.beginPath();
+                x.strokeStyle = '#f44336';
+                x.lineWidth = 2;
+                x.lineJoin = 'round';
+                for (let i = 0; i < n; i++) {
+                    const px = pL + (i / (n - 1)) * cW;
+                    const py = pT + ((30 - tempHistory[i]) / 35) * cH;
+                    if (i === 0) x.moveTo(px, py);
+                    else x.lineTo(px, py);
+                }
+                x.stroke();
+                const g = x.createLinearGradient(0, pT, 0, pT + cH);
+                g.addColorStop(0, 'rgba(244,67,54,0.2)');
+                g.addColorStop(1, 'rgba(244,67,54,0)');
+                x.lineTo(pL + cW, pT + cH);
+                x.lineTo(pL, pT + cH);
+                x.closePath();
+                x.fillStyle = g;
+                x.fill();
+
+                x.beginPath();
+                x.strokeStyle = '#00bcd4';
+                x.lineWidth = 2;
+                for (let i = 0; i < n; i++) {
+                    const px = pL + (i / (n - 1)) * cW;
+                    const py = pT + ((100 - humHistory[i]) / 100) * cH;
+                    if (i === 0) x.moveTo(px, py);
+                    else x.lineTo(px, py);
+                }
+                x.stroke();
+                const g2 = x.createLinearGradient(0, pT, 0, pT + cH);
+                g2.addColorStop(0, 'rgba(0,188,212,0.15)');
+                g2.addColorStop(1, 'rgba(0,188,212,0)');
+                x.lineTo(pL + cW, pT + cH);
+                x.lineTo(pL, pT + cH);
+                x.closePath();
+                x.fillStyle = g2;
+                x.fill();
+            }
+
+            x.fillStyle = '#f44336';
+            x.fillRect(W - 140, 5, 10, 10);
+            x.fillStyle = '#8a9bb0';
+            x.font = '10px Inter';
+            x.textAlign = 'left';
+            x.fillText('Temperature', W - 127, 14);
+            x.fillStyle = '#00bcd4';
+            x.fillRect(W - 140, 20, 10, 10);
+            x.fillStyle = '#8a9bb0';
+            x.fillText('Humidity', W - 127, 29);
+        }
+
+        function addAlert(type, msg) {
+            const l = document.getElementById('alertList');
+            const i = document.createElement('div');
+            i.className = 'alert-item ' + type;
+            i.innerHTML = '<span class="alert-time">' + new Date().toLocaleTimeString('en', { hour12: false }) + '</span><span class="alert-msg">' + msg + '</span>';
+            l.insertBefore(i, l.firstChild);
+            if (l.children.length > 15) {
+                l.removeChild(l.lastChild);
+            }
+        }
+
+        function simulateData() {
+            temperature += ((Math.random() - 0.48) * 0.8);
+            temperature = Math.max(-2, Math.min(25, temperature));
+
+            if (Math.random() < 0.02 && !doorOpen) {
+                doorOpen = true;
+                doorOpenedAt = Date.now();
+                addAlert('warning', 'Door OPENED');
+            } else if (doorOpen && Math.random() < 0.1) {
+                doorOpen = false;
+                doorOpenedAt = null;
+                addAlert('info', 'Door CLOSED');
+            }
+
+            if (doorOpen) temperature += 0.3;
+            else if (temperature > 4) temperature -= 0.15;
+
+            humidity += ((Math.random() - 0.5) * 2);
+            humidity = Math.max(30, Math.min(95, humidity));
+            gasLevel += ((Math.random() - 0.48) * 100);
+            gasLevel = Math.max(0, Math.min(4095, gasLevel));
+
+            if (Math.random() < 0.01) {
+                gasLevel = 2000 + Math.random() * 1500;
+                addAlert('critical', 'Gas level spike! Value: ' + Math.round(gasLevel));
+            }
+
+            cloudStatusText = 'SIM';
+            cloudEntries++;
+            evaluateStatus();
+            updateUI();
+            updateChart();
+        }
+
+        function applyThingSpeakFeed(feed) {
+            if (!feed) {
+                return;
+            }
+
+            const parsedTemp = parseFloat(feed.field1);
+            const parsedHum = parseFloat(feed.field2);
+            const parsedGas = parseFloat(feed.field3);
+            const parsedDoor = parseInt(feed.field4, 10);
+            const parsedAlert = parseInt(feed.field5, 10);
+
+            if (!Number.isNaN(parsedTemp)) temperature = parsedTemp;
+            if (!Number.isNaN(parsedHum)) humidity = parsedHum;
+            if (!Number.isNaN(parsedGas)) gasLevel = parsedGas;
+
+            const previousDoor = doorOpen;
+            if (!Number.isNaN(parsedDoor)) {
+                doorOpen = parsedDoor === 1;
+                if (doorOpen && !previousDoor) {
+                    doorOpenedAt = Date.now();
+                    addAlert('warning', 'Door OPENED (cloud data)');
+                }
+                if (!doorOpen && previousDoor) {
+                    doorOpenedAt = null;
+                    addAlert('info', 'Door CLOSED (cloud data)');
+                }
+            }
+
+            if (!Number.isNaN(parsedAlert)) {
+                alertLevel = parsedAlert;
+            } else {
+                evaluateStatus();
+            }
+
+            cloudStatusText = 'TS';
+            cloudEntries++;
+            updateUI();
+            updateChart();
+        }
+
+        async function pullThingSpeakData() {
+            const channelId = CLOUD_CONFIG.thingspeakChannelId;
+            const readApiKey = CLOUD_CONFIG.thingspeakReadApiKey;
+            if (!channelId || channelId.includes('YOUR_THINGSPEAK')) {
+                cloudModeEnabled = false;
+                addAlert('warning', 'ThingSpeak not configured. Running in simulation mode.');
+                return;
+            }
+
+            let endpoint = 'https://api.thingspeak.com/channels/' + channelId + '/feeds.json?results=1';
+            if (readApiKey && !readApiKey.includes('YOUR_THINGSPEAK')) {
+                endpoint += '&api_key=' + encodeURIComponent(readApiKey);
+            }
+
+            try {
+                const response = await fetch(endpoint);
+                if (!response.ok) {
+                    throw new Error('HTTP ' + response.status);
+                }
+
+                const payload = await response.json();
+                if (payload && payload.feeds && payload.feeds.length > 0) {
+                    applyThingSpeakFeed(payload.feeds[payload.feeds.length - 1]);
+                } else {
+                    throw new Error('No ThingSpeak feed data found');
+                }
+            } catch (err) {
+                cloudModeEnabled = false;
+                addAlert('critical', 'ThingSpeak pull failed: ' + err.message + '. Switched to simulation mode.');
+            }
+        }
+
+        function startDataLoop() {
+            if (cloudModeEnabled) {
+                addAlert('info', 'Cloud mode enabled: pulling live data from ThingSpeak.');
+                pullThingSpeakData();
+                setInterval(() => {
+                    if (cloudModeEnabled) pullThingSpeakData();
+                    else simulateData();
+                }, CLOUD_CONFIG.pollIntervalMs);
+                return;
+            }
+
+            addAlert('info', 'Simulation mode enabled.');
+            setInterval(simulateData, 2000);
+            simulateData();
+        }
+
+        setInterval(updateClock, 1000);
+        updateClock();
+        addAlert('info', 'Dashboard boot complete.');
+        addAlert('info', 'TagoIO integration active from device firmware.');
+        addAlert('info', 'Claude can be connected through TagoIO Analysis/Action using variable: claude_prompt.');
+        startDataLoop();
+    </script>
+</body>
+</html>
